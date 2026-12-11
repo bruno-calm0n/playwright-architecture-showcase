@@ -9,7 +9,10 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "playwright test",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "services": "tsx services/start-all.ts",
+    "service:users": "tsx services/users/main.ts",
+    "service:orders": "tsx services/orders/main.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
