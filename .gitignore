@@ -1,0 +1,12 @@
+# Dependências
+node_modules/
+
+# Artefatos do Playwright
+playwright-report/
+blob-report/
+test-results/
+helper/
+
+# Ambiente e sistema
+.env
+.DS_Store
