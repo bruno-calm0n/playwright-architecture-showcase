@@ -4,13 +4,16 @@
  * - `accessToken`: emitido uma vez por worker e reaproveitado pelos testes daquele worker.
  * - `authClient`, `usersClient`, `ordersClient`: clients prontos, já autenticados.
  * - `createUser`: cria usuários e remove todos ao final do teste, mesmo se ele falhar.
+ * - `createOrder`: cria um pedido para um usuário novo. O usuário é removido ao final;
+ *   o pedido permanece, porque a API não oferece remoção de pedidos.
  */
 import { test as base, expect } from '@playwright/test';
-import { AuthClient, OrdersClient, UsersClient, type User } from '../clients';
+import { AuthClient, OrdersClient, UsersClient, type Order, type OrderItem, type User } from '../clients';
 import { env } from '../config/env';
-import { buildUser, type BuildUserOptions } from '../factories';
+import { buildOrder, buildUser, type BuildUserOptions } from '../factories';
 
 export type CreateUser = (options?: BuildUserOptions) => Promise<User>;
+export type CreateOrder = (items?: OrderItem[]) => Promise<Order>;
 
 interface WorkerFixtures {
   accessToken: string;
@@ -21,6 +24,7 @@ interface TestFixtures {
   usersClient: UsersClient;
   ordersClient: OrdersClient;
   createUser: CreateUser;
+  createOrder: CreateOrder;
 }
 
 export const test = base.extend<TestFixtures, WorkerFixtures>({
@@ -80,6 +84,17 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     if (failures.length > 0) {
       throw new Error(`Falha na limpeza de usuários de teste: ${failures.join(', ')}`);
     }
+  },
+
+  createOrder: async ({ ordersClient, createUser }, use) => {
+    await use(async (items) => {
+      const user = await createUser();
+      const response = await ordersClient.createOrder(buildOrder(user.id, items));
+      if (response.status !== 201) {
+        throw new Error(`Falha ao criar pedido de teste: status ${response.status}, corpo ${response.rawBody}`);
+      }
+      return response.body;
+    });
   },
 });
 
