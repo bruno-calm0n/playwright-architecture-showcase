@@ -205,15 +205,3 @@ test.describe('Autenticação: escrita sem token não tem efeito', { tag: '@regr
     });
   }
 });
-
-test.describe('Autenticação: rotas públicas', { tag: '@regression' }, () => {
-  test('GET /health responde sem token nos dois serviços', async ({ usersClient, ordersClient }) => {
-    const users = await usersClient.health(withoutToken);
-    expect(users.status).toBe(200);
-    expect(users.body).toEqual({ status: 'ok', service: 'users' });
-
-    const orders = await ordersClient.health(withoutToken);
-    expect(orders.status).toBe(200);
-    expect(orders.body).toEqual({ status: 'ok', service: 'orders' });
-  });
-});

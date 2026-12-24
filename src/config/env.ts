@@ -30,12 +30,22 @@ function readFlag(name: string): boolean {
   return value === '1' || value === 'true';
 }
 
+function readPositiveNumber(name: string, fallback: number): number {
+  const value = Number(readString(name, String(fallback)));
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new Error(`Variável de ambiente ${name} deve ser um número maior que zero: "${process.env[name]}"`);
+  }
+  return value;
+}
+
 export interface Env {
   readonly usersUrl: string;
   readonly ordersUrl: string;
   readonly clientId: string;
   readonly clientSecret: string;
   readonly skipServices: boolean;
+  /** Multiplica os orçamentos de tempo de resposta. Use acima de 1 em ambientes mais lentos. */
+  readonly perfBudgetFactor: number;
 }
 
 export const env: Env = Object.freeze({
@@ -44,4 +54,5 @@ export const env: Env = Object.freeze({
   clientId: readString('QA_CLIENT_ID', LOCAL_CLIENT_ID),
   clientSecret: readString('QA_CLIENT_SECRET', LOCAL_CLIENT_SECRET),
   skipServices: readFlag('SKIP_SERVICES'),
+  perfBudgetFactor: readPositiveNumber('PERF_BUDGET_FACTOR', 1),
 });

@@ -46,6 +46,8 @@ export const errors = {
   validation: (details: readonly ErrorDetail[]) =>
     new HttpError(400, 'VALIDATION_ERROR', 'Dados de entrada inválidos', details),
 
+  invalidUrl: () => new HttpError(400, 'INVALID_URL', 'A URL da requisição é inválida'),
+
   invalidJson: () => new HttpError(400, 'INVALID_JSON', 'O corpo da requisição não é um JSON válido'),
 
   unsupportedMediaType: () =>
