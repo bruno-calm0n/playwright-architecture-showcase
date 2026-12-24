@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { ApiResponse, Order, OrdersClient } from '../../src/clients';
 import { expect, test } from '../../src/fixtures';
+import { errorSchema, orderSchema } from '../../src/schemas';
+import { expectSchema } from '../../src/support';
 
 type Action = 'pay' | 'cancel';
 
@@ -20,6 +22,7 @@ test.describe('Pedidos: ciclo de vida', () => {
       const response = await apply(ordersClient, action, order.id);
 
       expect(response.status).toBe(200);
+      expectSchema(response, orderSchema);
       expect(response.headers['content-type']).toContain('application/json');
       expect(response.body).toEqual({ ...order, status: target, updatedAt: expect.any(String) });
       expect(Date.parse(response.body.updatedAt)).toBeGreaterThanOrEqual(Date.parse(order.updatedAt));
@@ -46,10 +49,12 @@ test.describe('Pedidos: transições inválidas', () => {
       const order = await createOrder();
       const applied = await apply(ordersClient, first, order.id);
       expect(applied.status).toBe(200);
+      expectSchema(applied, orderSchema);
 
       const response = await apply(ordersClient, second, order.id);
 
       expect(response.status).toBe(409);
+      expectSchema(response, errorSchema);
       expect(response.error?.code).toBe('INVALID_TRANSITION');
       expect(response.error?.details).toEqual([
         { field: 'status', message: `transição ${from} -> ${to} não permitida` },
@@ -85,6 +90,7 @@ test.describe('Pedidos: pedido inexistente', () => {
       const response = await run(ordersClient, id);
 
       expect(response.status).toBe(404);
+      expectSchema(response, errorSchema);
       expect(response.error?.code).toBe('ORDER_NOT_FOUND');
       expect(response.error?.message).toContain(id);
       expect(response.headers['x-request-id']).toBeTruthy();

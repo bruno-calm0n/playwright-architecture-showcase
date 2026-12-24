@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { buildOrder, buildOrderItem, uniqueIdempotencyKey } from '../../src/factories';
 import { expect, test } from '../../src/fixtures';
+import { errorSchema, orderPageSchema, orderSchema } from '../../src/schemas';
+import { expectSchema } from '../../src/support';
 
 const REPLAY_HEADER = 'idempotent-replayed';
 
@@ -14,13 +16,16 @@ test.describe('Pedidos: idempotência', () => {
     const second = await ordersClient.createOrder(input, { idempotencyKey });
 
     expect(first.status).toBe(201);
+    expectSchema(first, orderSchema);
     expect(first.headers[REPLAY_HEADER]).toBe('false');
     expect(second.status).toBe(200);
+    expectSchema(second, orderSchema);
     expect(second.headers[REPLAY_HEADER]).toBe('true');
     expect(second.headers['location']).toBe(first.headers['location']);
     expect(second.body).toEqual(first.body);
 
     const orders = await ordersClient.listOrders({ userId: user.id });
+    expectSchema(orders, orderPageSchema);
     expect(orders.body.total).toBe(1);
   });
 
@@ -34,6 +39,7 @@ test.describe('Pedidos: idempotência', () => {
     const second = await ordersClient.createOrder(reordered, { idempotencyKey });
 
     expect(second.status).toBe(200);
+    expectSchema(second, orderSchema);
     expect(second.body.id).toBe(first.body.id);
   });
 
@@ -42,12 +48,15 @@ test.describe('Pedidos: idempotência', () => {
     const idempotencyKey = uniqueIdempotencyKey();
     const first = await ordersClient.createOrder(buildOrder(user.id), { idempotencyKey });
     expect(first.status).toBe(201);
+    expectSchema(first, orderSchema);
 
     const response = await ordersClient.createOrder(buildOrder(user.id), { idempotencyKey });
 
     expect(response.status).toBe(422);
+    expectSchema(response, errorSchema);
     expect(response.error?.code).toBe('IDEMPOTENCY_KEY_REUSED');
     const orders = await ordersClient.listOrders({ userId: user.id });
+    expectSchema(orders, orderPageSchema);
     expect(orders.body.data).toEqual([first.body]);
   });
 
@@ -85,6 +94,7 @@ test.describe('Pedidos: idempotência', () => {
     expect(responses.map((response) => response.status).sort()).toEqual([200, 200, 200, 200, 201]);
     expect(new Set(responses.map((response) => response.body.id)).size).toBe(1);
     const orders = await ordersClient.listOrders({ userId: user.id });
+    expectSchema(orders, orderPageSchema);
     expect(orders.body.total).toBe(1);
   });
 
@@ -92,6 +102,7 @@ test.describe('Pedidos: idempotência', () => {
     const idempotencyKey = uniqueIdempotencyKey();
     const failed = await ordersClient.createOrder(buildOrder(randomUUID()), { idempotencyKey });
     expect(failed.status).toBe(422);
+    expectSchema(failed, errorSchema);
     expect(failed.error?.code).toBe('USER_NOT_FOUND');
     const user = await createUser();
 
@@ -99,6 +110,7 @@ test.describe('Pedidos: idempotência', () => {
     const retried = await ordersClient.createOrder(buildOrder(user.id), { idempotencyKey });
 
     expect(retried.status).toBe(201);
+    expectSchema(retried, orderSchema);
     expect(retried.headers[REPLAY_HEADER]).toBe('false');
   });
 
@@ -109,6 +121,7 @@ test.describe('Pedidos: idempotência', () => {
     const response = await ordersClient.createOrder(buildOrder(user.id), { idempotencyKey });
 
     expect(response.status).toBe(201);
+    expectSchema(response, orderSchema);
   });
 
   test('rejeita chave acima de 255 caracteres', async ({ ordersClient }) => {
@@ -117,6 +130,7 @@ test.describe('Pedidos: idempotência', () => {
     const response = await ordersClient.createOrder(buildOrder(userId), { idempotencyKey: 'x'.repeat(256) });
 
     expect(response.status).toBe(400);
+    expectSchema(response, errorSchema);
     expect(response.error?.code).toBe('VALIDATION_ERROR');
     expect(response.error?.details).toEqual([
       { field: 'Idempotency-Key', message: 'deve ter entre 1 e 255 caracteres' },

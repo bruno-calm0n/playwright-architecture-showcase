@@ -1,6 +1,8 @@
 import type { User } from '../../src/clients';
 import { uniquePrefix } from '../../src/factories';
 import { expect, test } from '../../src/fixtures';
+import { errorSchema, userPageSchema } from '../../src/schemas';
+import { expectSchema } from '../../src/support';
 
 /**
  * A listagem é global e outros testes rodam em paralelo. Por isso cada teste
@@ -19,6 +21,7 @@ test.describe('Usuários: listagem', () => {
     const response = await usersClient.listUsers({ q: prefix });
 
     expect(response.status).toBe(200);
+    expectSchema(response, userPageSchema);
     expect(response.headers['content-type']).toContain('application/json');
     expect(response.body).toMatchObject({ page: 1, limit: 20, total: 3 });
     expect(response.body.data.map((user) => user.id)).toEqual(created.map((user) => user.id));
@@ -28,6 +31,7 @@ test.describe('Usuários: listagem', () => {
     const response = await usersClient.listUsers({ q: uniquePrefix('inexistente') });
 
     expect(response.status).toBe(200);
+    expectSchema(response, userPageSchema);
     expect(response.body).toEqual({ data: [], page: 1, limit: 20, total: 0 });
   });
 
@@ -38,6 +42,7 @@ test.describe('Usuários: listagem', () => {
     const response = await usersClient.listUsers({ q: prefix.toUpperCase() });
 
     expect(response.status).toBe(200);
+    expectSchema(response, userPageSchema);
     expect(response.body.data.map((item) => item.id)).toEqual([user.id]);
   });
 
@@ -63,6 +68,7 @@ test.describe('Usuários: listagem', () => {
 
       for (const response of [first, second, third]) {
         expect(response.status).toBe(200);
+        expectSchema(response, userPageSchema);
         expect(response.body).toMatchObject({ limit: 2, total: groupSize });
       }
       expect([first.body.page, second.body.page, third.body.page]).toEqual([1, 2, 3]);
@@ -92,6 +98,7 @@ test.describe('Usuários: listagem', () => {
       const response = await usersClient.listUsers({ q: prefix, page: 10, limit: 2 });
 
       expect(response.status).toBe(200);
+      expectSchema(response, userPageSchema);
       expect(response.body).toEqual({ data: [], page: 10, limit: 2, total: groupSize });
     });
   });
@@ -137,6 +144,7 @@ test.describe('Usuários: listagem', () => {
       const response = await usersClient.listUsers(query as never);
 
       expect(response.status).toBe(400);
+      expectSchema(response, errorSchema);
       expect(response.error?.code).toBe('VALIDATION_ERROR');
       expect(response.error?.details).toContainEqual({ field, message });
     });

@@ -1,8 +1,7 @@
 import { buildUser, uniqueEmail, uniqueId } from '../../src/factories';
 import { expect, test } from '../../src/fixtures';
-
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+import { errorSchema, userSchema } from '../../src/schemas';
+import { expectSchema } from '../../src/support';
 
 test.describe('Usuários: CRUD', () => {
   test('cria usuário com os dados informados', async ({ usersClient, createUser }) => {
@@ -11,12 +10,11 @@ test.describe('Usuários: CRUD', () => {
     const created = await createUser(input);
 
     expect(created).toMatchObject({ email: input.email, name: 'Maria Souza', role: 'admin' });
-    expect(created.id).toMatch(UUID);
-    expect(created.createdAt).toMatch(ISO_DATE);
     expect(created.updatedAt).toBe(created.createdAt);
 
     const found = await usersClient.getUser(created.id);
     expect(found.status).toBe(200);
+    expectSchema(found, userSchema);
     expect(found.body).toEqual(created);
   });
 
@@ -25,6 +23,7 @@ test.describe('Usuários: CRUD', () => {
 
     try {
       expect(response.status).toBe(201);
+      expectSchema(response, userSchema);
       expect(response.headers['location']).toBe(`/users/${response.body.id}`);
       expect(response.headers['content-type']).toContain('application/json');
       expect(response.headers['x-request-id']).toBeTruthy();
@@ -58,6 +57,7 @@ test.describe('Usuários: CRUD', () => {
     const response = await usersClient.getUser(user.id, { headers: { 'x-request-id': requestId } });
 
     expect(response.status).toBe(200);
+    expectSchema(response, userSchema);
     expect(response.headers['x-request-id']).toBe(requestId);
   });
 
@@ -67,6 +67,7 @@ test.describe('Usuários: CRUD', () => {
     const response = await usersClient.updateUser(user.id, { name: 'Nome Novo' });
 
     expect(response.status).toBe(200);
+    expectSchema(response, userSchema);
     expect(response.body).toMatchObject({
       id: user.id,
       email: user.email,
@@ -87,6 +88,7 @@ test.describe('Usuários: CRUD', () => {
     const response = await usersClient.updateUser(user.id, { email: newEmail, role: 'admin' });
 
     expect(response.status).toBe(200);
+    expectSchema(response, userSchema);
     expect(response.body).toMatchObject({ id: user.id, email: newEmail, role: 'admin' });
   });
 
@@ -99,6 +101,7 @@ test.describe('Usuários: CRUD', () => {
 
     const found = await usersClient.getUser(user.id);
     expect(found.status).toBe(404);
+    expectSchema(found, errorSchema);
     expect(found.error?.code).toBe('USER_NOT_FOUND');
   });
 
@@ -119,6 +122,7 @@ test.describe('Usuários: CRUD', () => {
       const response = await usersClient.getUser(missingId);
 
       expect(response.status).toBe(404);
+      expectSchema(response, errorSchema);
       expect(response.error).toMatchObject({ code: 'USER_NOT_FOUND' });
       expect(response.error?.message).toContain(missingId);
       expect(response.headers['x-request-id']).toBeTruthy();
@@ -128,6 +132,7 @@ test.describe('Usuários: CRUD', () => {
       const response = await usersClient.updateUser(missingId, { name: 'Qualquer' });
 
       expect(response.status).toBe(404);
+      expectSchema(response, errorSchema);
       expect(response.error?.code).toBe('USER_NOT_FOUND');
     });
 
@@ -135,6 +140,7 @@ test.describe('Usuários: CRUD', () => {
       const response = await usersClient.deleteUser(missingId);
 
       expect(response.status).toBe(404);
+      expectSchema(response, errorSchema);
       expect(response.error?.code).toBe('USER_NOT_FOUND');
     });
   });
