@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# O workflow só lê o repositório; nenhum passo precisa de escrita.
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    name: Typecheck e testes de API
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v7
+
+      - name: Configurar o Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Verificar tipos
+        run: npm run typecheck
+
+      # Sem `playwright install`: a suíte é só de API e não usa browsers.
+      # Os serviços mock sobem pelo `webServer` do Playwright.
+      - name: Executar testes
+        id: testes
+        run: npm test
+
+      # Publica o relatório também quando há falhas, que é quando ele mais importa.
+      # Não roda se os testes nem chegaram a ser executados.
+      - name: Publicar relatório HTML
+        if: ${{ !cancelled() && steps.testes.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: error
+          retention-days: 14
