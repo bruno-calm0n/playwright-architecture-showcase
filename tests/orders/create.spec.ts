@@ -34,8 +34,8 @@ const totalCases: readonly TotalCase[] = [
   { title: 'quantidade e preço máximos', items: [{ qty: 1000, unitPrice: 1_000_000 }], total: 1_000_000_000 },
 ];
 
-test.describe('Pedidos: criação', () => {
-  test('cria pedido com status created e devolve o recurso completo', async ({ ordersClient, createUser }) => {
+test.describe('Pedidos: criação', { tag: '@regression' }, () => {
+  test('cria pedido com status created e devolve o recurso completo', { tag: '@smoke' }, async ({ ordersClient, createUser }) => {
     const user = await createUser();
     const items = [buildOrderItem({ qty: 2, unitPrice: 12.5 })];
 
@@ -85,7 +85,7 @@ test.describe('Pedidos: criação', () => {
     expect(order.total).toBe(100);
   });
 
-  test('rejeita usuário inexistente (422 USER_NOT_FOUND) sem criar pedido', async ({ ordersClient }) => {
+  test('rejeita usuário inexistente (422 USER_NOT_FOUND) sem criar pedido', { tag: '@smoke' }, async ({ ordersClient }) => {
     const userId = randomUUID();
 
     const response = await ordersClient.createOrder(buildOrder(userId));

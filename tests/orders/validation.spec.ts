@@ -54,7 +54,7 @@ const invalidCases: readonly InvalidCase[] = [
 ];
 
 // A validação acontece antes da consulta ao users-service, então não é preciso criar usuário.
-test.describe('Pedidos: validação na criação', () => {
+test.describe('Pedidos: validação na criação', { tag: '@regression' }, () => {
   for (const { title, payload, field, message } of invalidCases) {
     test(`rejeita ${title}`, async ({ ordersClient }) => {
       const userId = uniqueId();

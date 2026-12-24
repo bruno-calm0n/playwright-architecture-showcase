@@ -31,7 +31,7 @@ const invalidCreations: readonly InvalidCase[] = [
   { title: 'campo desconhecido', payload: { email: uniqueEmail(), name: 'Teste', admin: true }, field: 'admin', message: 'campo não permitido' },
 ];
 
-test.describe('Usuários: validação na criação', () => {
+test.describe('Usuários: validação na criação', { tag: '@regression' }, () => {
   for (const { title, payload, field, message } of invalidCreations) {
     test(`rejeita ${title}`, async ({ usersClient }) => {
       const response = await usersClient.createUser(payload as CreateUserInput);
@@ -97,7 +97,7 @@ const invalidUpdates: readonly InvalidCase[] = [
   { title: 'objeto vazio', payload: {}, field: 'body', message: 'informe ao menos um destes campos: email, name, role' },
 ];
 
-test.describe('Usuários: validação na atualização', () => {
+test.describe('Usuários: validação na atualização', { tag: '@regression' }, () => {
   for (const { title, payload, field, message } of invalidUpdates) {
     test(`rejeita ${title}`, async ({ usersClient, createUser }) => {
       const user = await createUser();

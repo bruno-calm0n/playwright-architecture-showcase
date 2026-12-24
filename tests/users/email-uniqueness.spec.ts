@@ -3,7 +3,7 @@ import { expect, test } from '../../src/fixtures';
 import { errorSchema, userSchema } from '../../src/schemas';
 import { expectSchema } from '../../src/support';
 
-test.describe('Usuários: unicidade de email', () => {
+test.describe('Usuários: unicidade de email', { tag: '@regression' }, () => {
   test('rejeita criação com email já cadastrado (409 EMAIL_TAKEN)', async ({ usersClient, createUser }) => {
     const existing = await createUser();
 

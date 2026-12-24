@@ -3,8 +3,8 @@ import { expect, test } from '../../src/fixtures';
 import { errorSchema, userSchema } from '../../src/schemas';
 import { expectSchema } from '../../src/support';
 
-test.describe('Usuários: CRUD', () => {
-  test('cria usuário com os dados informados', async ({ usersClient, createUser }) => {
+test.describe('Usuários: CRUD', { tag: '@regression' }, () => {
+  test('cria usuário com os dados informados', { tag: '@smoke' }, async ({ usersClient, createUser }) => {
     const input = buildUser({ name: 'Maria Souza', role: 'admin' });
 
     const created = await createUser(input);
@@ -61,7 +61,7 @@ test.describe('Usuários: CRUD', () => {
     expect(response.headers['x-request-id']).toBe(requestId);
   });
 
-  test('atualiza um campo sem alterar os demais e avança updatedAt', async ({ usersClient, createUser }) => {
+  test('atualiza um campo sem alterar os demais e avança updatedAt', { tag: '@smoke' }, async ({ usersClient, createUser }) => {
     const user = await createUser({ name: 'Nome Antigo', role: 'customer' });
 
     const response = await usersClient.updateUser(user.id, { name: 'Nome Novo' });
@@ -92,7 +92,7 @@ test.describe('Usuários: CRUD', () => {
     expect(response.body).toMatchObject({ id: user.id, email: newEmail, role: 'admin' });
   });
 
-  test('remove usuário e passa a responder 404 nele', async ({ usersClient, createUser }) => {
+  test('remove usuário e passa a responder 404 nele', { tag: '@smoke' }, async ({ usersClient, createUser }) => {
     const user = await createUser();
 
     const deleted = await usersClient.deleteUser(user.id);

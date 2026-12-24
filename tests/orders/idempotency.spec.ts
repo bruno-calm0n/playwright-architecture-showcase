@@ -6,8 +6,8 @@ import { expectSchema } from '../../src/support';
 
 const REPLAY_HEADER = 'idempotent-replayed';
 
-test.describe('Pedidos: idempotência', () => {
-  test('repetir chave e corpo devolve o mesmo pedido como replay', async ({ ordersClient, createUser }) => {
+test.describe('Pedidos: idempotência', { tag: '@regression' }, () => {
+  test('repetir chave e corpo devolve o mesmo pedido como replay', { tag: '@smoke' }, async ({ ordersClient, createUser }) => {
     const user = await createUser();
     const input = buildOrder(user.id);
     const idempotencyKey = uniqueIdempotencyKey();
