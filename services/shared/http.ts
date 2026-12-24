@@ -90,11 +90,28 @@ export class Router {
       }
       const params: Record<string, string> = {};
       route.keys.forEach((key, index) => {
-        params[key] = decodeURIComponent(result[index + 1] ?? '');
+        params[key] = decodeParam(result[index + 1] ?? '');
       });
       return { kind: 'found', route, params };
     }
     return allowed.length > 0 ? { kind: 'method-not-allowed', allowed } : { kind: 'not-found' };
+  }
+}
+
+/** Um escape percentual inválido é erro de quem chama, e não falha interna. */
+function decodeParam(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    throw errors.invalidUrl();
+  }
+}
+
+function parseUrl(target: string): URL {
+  try {
+    return new URL(target, 'http://localhost');
+  } catch {
+    throw errors.invalidUrl();
   }
 }
 
@@ -115,7 +132,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, options:
     // O corpo é lido antes de qualquer erro para não deixar bytes pendentes na conexão.
     const raw = await readRawBody(req);
     const method = req.method ?? 'GET';
-    const url = new URL(req.url ?? '/', 'http://localhost');
+    const url = parseUrl(req.url ?? '/');
 
     const match = options.router.match(method, url.pathname);
     if (match.kind === 'not-found') throw errors.routeNotFound(method, url.pathname);
