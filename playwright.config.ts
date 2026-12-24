@@ -59,7 +59,10 @@ export default defineConfig({
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
   ...(isCI ? { workers: 2 } : {}),
-  reporter: [['list'], ['html', { open: openReport ? 'always' : 'never' }]],
+  // No CI cada shard gera um blob, e o workflow une todos em um único relatório HTML.
+  reporter: isCI
+    ? [['list'], ['blob']]
+    : [['list'], ['html', { open: openReport ? 'always' : 'never' }]],
   use: {
     extraHTTPHeaders: {
       accept: 'application/json',
