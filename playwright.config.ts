@@ -47,6 +47,11 @@ const webServer = [
 /**
  * Configuração da suíte de API.
  * Não há browsers: os testes usam apenas o contexto de requisição do Playwright.
+ *
+ * Tags, selecionadas com `--grep`:
+ * - `@regression`: todos os testes dos serviços. Fica no `describe` de cada spec.
+ * - `@smoke`: subconjunto dos fluxos críticos. Fica no próprio teste.
+ * Os testes de `tests/support` não têm tag porque verificam a suíte, e não os serviços.
  */
 export default defineConfig({
   testDir: './tests',

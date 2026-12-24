@@ -8,8 +8,8 @@ import { expectSchema } from '../../src/support';
  * A listagem é global e outros testes rodam em paralelo. Por isso cada teste
  * cria um grupo com prefixo de email único e filtra por ele com `q`.
  */
-test.describe('Usuários: listagem', () => {
-  test('devolve só os usuários do prefixo, no formato de página', async ({ usersClient, createUser }) => {
+test.describe('Usuários: listagem', { tag: '@regression' }, () => {
+  test('devolve só os usuários do prefixo, no formato de página', { tag: '@smoke' }, async ({ usersClient, createUser }) => {
     const prefix = uniquePrefix('lista');
     const created = [
       await createUser({ emailPrefix: prefix }),

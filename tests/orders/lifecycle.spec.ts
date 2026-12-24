@@ -12,11 +12,11 @@ function apply(client: OrdersClient, action: Action, id: string): Promise<ApiRes
   return action === 'pay' ? client.payOrder(id) : client.cancelOrder(id);
 }
 
-test.describe('Pedidos: ciclo de vida', () => {
+test.describe('Pedidos: ciclo de vida', { tag: '@regression' }, () => {
   for (const action of ['pay', 'cancel'] as const) {
     const target = STATUS_AFTER[action];
 
-    test(`${action} muda o pedido de created para ${target}`, async ({ ordersClient, createOrder }) => {
+    test(`${action} muda o pedido de created para ${target}`, { tag: '@smoke' }, async ({ ordersClient, createOrder }) => {
       const order = await createOrder();
 
       const response = await apply(ordersClient, action, order.id);
@@ -33,7 +33,7 @@ test.describe('Pedidos: ciclo de vida', () => {
   }
 });
 
-test.describe('Pedidos: transições inválidas', () => {
+test.describe('Pedidos: transições inválidas', { tag: '@regression' }, () => {
   const invalidTransitions: ReadonlyArray<{ first: Action; second: Action }> = [
     { first: 'pay', second: 'pay' },
     { first: 'pay', second: 'cancel' },
@@ -76,7 +76,7 @@ test.describe('Pedidos: transições inválidas', () => {
   });
 });
 
-test.describe('Pedidos: pedido inexistente', () => {
+test.describe('Pedidos: pedido inexistente', { tag: '@regression' }, () => {
   const operations = [
     { title: 'GET', run: (client: OrdersClient, id: string) => client.getOrder(id) },
     { title: 'pay', run: (client: OrdersClient, id: string) => client.payOrder(id) },
