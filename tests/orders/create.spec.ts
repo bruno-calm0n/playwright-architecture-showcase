@@ -2,9 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { OrderItem } from '../../src/clients';
 import { buildOrder, buildOrderItem, uniqueId } from '../../src/factories';
 import { expect, test } from '../../src/fixtures';
-
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+import { errorSchema, orderPageSchema, orderSchema } from '../../src/schemas';
+import { expectSchema } from '../../src/support';
 
 interface TotalCase {
   readonly title: string;
@@ -43,16 +42,16 @@ test.describe('Pedidos: criação', () => {
     const response = await ordersClient.createOrder(buildOrder(user.id, items));
 
     expect(response.status).toBe(201);
+    expectSchema(response, orderSchema);
     expect(response.headers['location']).toBe(`/orders/${response.body.id}`);
     expect(response.headers['content-type']).toContain('application/json');
     expect(response.headers['idempotent-replayed']).toBeUndefined();
     expect(response.body).toMatchObject({ userId: user.id, items, total: 25, status: 'created' });
-    expect(response.body.id).toMatch(UUID);
-    expect(response.body.createdAt).toMatch(ISO_DATE);
     expect(response.body.updatedAt).toBe(response.body.createdAt);
 
     const found = await ordersClient.getOrder(response.body.id);
     expect(found.status).toBe(200);
+    expectSchema(found, orderSchema);
     expect(found.body).toEqual(response.body);
   });
 
@@ -65,6 +64,7 @@ test.describe('Pedidos: criação', () => {
     });
 
     expect(response.status).toBe(201);
+    expectSchema(response, orderSchema);
     expect(response.headers['x-request-id']).toBe(requestId);
   });
 
@@ -91,12 +91,14 @@ test.describe('Pedidos: criação', () => {
     const response = await ordersClient.createOrder(buildOrder(userId));
 
     expect(response.status).toBe(422);
+    expectSchema(response, errorSchema);
     expect(response.headers['content-type']).toContain('application/json');
     expect(response.error?.code).toBe('USER_NOT_FOUND');
     expect(response.error?.message).toContain(userId);
     expect(response.error?.details).toEqual([{ field: 'userId', message: 'usuário não encontrado' }]);
 
     const orders = await ordersClient.listOrders({ userId });
+    expectSchema(orders, orderPageSchema);
     expect(orders.body.total).toBe(0);
   });
 });

@@ -1,6 +1,8 @@
 import type { CreateUserInput } from '../../src/clients';
 import { buildUser, uniqueEmail } from '../../src/factories';
 import { expect, test } from '../../src/fixtures';
+import { errorSchema } from '../../src/schemas';
+import { expectSchema } from '../../src/support';
 
 interface InvalidCase {
   readonly title: string;
@@ -35,6 +37,7 @@ test.describe('Usuários: validação na criação', () => {
       const response = await usersClient.createUser(payload as CreateUserInput);
 
       expect(response.status).toBe(400);
+      expectSchema(response, errorSchema);
       expect(response.headers['content-type']).toContain('application/json');
       expect(response.error?.code).toBe('VALIDATION_ERROR');
       expect(response.error?.details).toContainEqual({ field, message });
@@ -45,6 +48,7 @@ test.describe('Usuários: validação na criação', () => {
     const response = await usersClient.createUser({ email: 'invalido', name: '', role: 'x' } as unknown as CreateUserInput);
 
     expect(response.status).toBe(400);
+    expectSchema(response, errorSchema);
     const fields = response.error?.details?.map((detail) => detail.field).sort();
     expect(fields).toEqual(['email', 'name', 'role']);
   });
@@ -58,6 +62,7 @@ test.describe('Usuários: validação na criação', () => {
       const response = await usersClient.createUser(body as unknown as CreateUserInput);
 
       expect(response.status).toBe(400);
+      expectSchema(response, errorSchema);
       expect(response.error?.code).toBe('VALIDATION_ERROR');
       expect(response.error?.details).toContainEqual({ field: 'body', message: 'deve ser um objeto JSON' });
     });
@@ -70,6 +75,7 @@ test.describe('Usuários: validação na criação', () => {
     });
 
     expect(response.status).toBe(400);
+    expectSchema(response, errorSchema);
     expect(response.error?.details).toContainEqual({ field: 'body', message: 'deve ser um objeto JSON' });
   });
 
@@ -99,6 +105,7 @@ test.describe('Usuários: validação na atualização', () => {
       const response = await usersClient.updateUser(user.id, payload as Partial<CreateUserInput>);
 
       expect(response.status).toBe(400);
+      expectSchema(response, errorSchema);
       expect(response.error?.code).toBe('VALIDATION_ERROR');
       expect(response.error?.details).toContainEqual({ field, message });
 

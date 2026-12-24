@@ -1,6 +1,8 @@
 import type { CreateOrderInput } from '../../src/clients';
 import { buildOrderItem, uniqueId } from '../../src/factories';
 import { expect, test } from '../../src/fixtures';
+import { errorSchema } from '../../src/schemas';
+import { expectSchema } from '../../src/support';
 
 interface InvalidCase {
   readonly title: string;
@@ -60,6 +62,7 @@ test.describe('Pedidos: validação na criação', () => {
       const response = await ordersClient.createOrder(payload(userId) as CreateOrderInput);
 
       expect(response.status).toBe(400);
+      expectSchema(response, errorSchema);
       expect(response.headers['content-type']).toContain('application/json');
       expect(response.error?.code).toBe('VALIDATION_ERROR');
       expect(response.error?.details).toContainEqual({ field, message });
@@ -75,6 +78,7 @@ test.describe('Pedidos: validação na criação', () => {
     const response = await ordersClient.createOrder({ userId: uniqueId(), items });
 
     expect(response.status).toBe(400);
+    expectSchema(response, errorSchema);
     expect(response.error?.details).toEqual([
       { field: 'items[1].qty', message: QTY_RANGE },
       { field: 'items[1].unitPrice', message: PRICE_RANGE },

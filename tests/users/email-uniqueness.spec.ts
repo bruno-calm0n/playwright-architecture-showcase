@@ -1,5 +1,7 @@
 import { uniqueEmail } from '../../src/factories';
 import { expect, test } from '../../src/fixtures';
+import { errorSchema, userSchema } from '../../src/schemas';
+import { expectSchema } from '../../src/support';
 
 test.describe('Usuários: unicidade de email', () => {
   test('rejeita criação com email já cadastrado (409 EMAIL_TAKEN)', async ({ usersClient, createUser }) => {
@@ -8,6 +10,7 @@ test.describe('Usuários: unicidade de email', () => {
     const response = await usersClient.createUser({ email: existing.email, name: 'Duplicado' });
 
     expect(response.status).toBe(409);
+    expectSchema(response, errorSchema);
     expect(response.error?.code).toBe('EMAIL_TAKEN');
     expect(response.error?.message).toContain(existing.email);
     expect(response.headers['content-type']).toContain('application/json');
@@ -19,6 +22,7 @@ test.describe('Usuários: unicidade de email', () => {
     const response = await usersClient.createUser({ email: existing.email.toUpperCase(), name: 'Duplicado' });
 
     expect(response.status).toBe(409);
+    expectSchema(response, errorSchema);
     expect(response.error?.code).toBe('EMAIL_TAKEN');
   });
 
@@ -38,6 +42,7 @@ test.describe('Usuários: unicidade de email', () => {
     const response = await usersClient.updateUser(other.id, { email: owner.email });
 
     expect(response.status).toBe(409);
+    expectSchema(response, errorSchema);
     expect(response.error?.code).toBe('EMAIL_TAKEN');
 
     const found = await usersClient.getUser(other.id);
@@ -50,6 +55,7 @@ test.describe('Usuários: unicidade de email', () => {
     const response = await usersClient.updateUser(user.id, { email: user.email, name: 'Mesmo Email' });
 
     expect(response.status).toBe(200);
+    expectSchema(response, userSchema);
     expect(response.body).toMatchObject({ email: user.email, name: 'Mesmo Email' });
   });
 
