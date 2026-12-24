@@ -6,13 +6,20 @@ on:
   pull_request:
     branches: [main]
 
-# O workflow só lê o repositório; nenhum passo precisa de escrita.
+# Em PR, um novo commit cancela a execução anterior, que ficou obsoleta.
+# Na main, a execução em andamento termina, para não interromper o deploy do Pages;
+# das que esperam na fila, o GitHub mantém só a mais recente.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Só leitura por padrão; apenas o job de deploy recebe escrita no Pages.
 permissions:
   contents: read
 
 jobs:
-  testes:
-    name: Typecheck e testes de API
+  typecheck:
+    name: Typecheck
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -23,6 +30,7 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: npm
 
       - name: Instalar dependências
         run: npm ci
@@ -30,19 +38,135 @@ jobs:
       - name: Verificar tipos
         run: npm run typecheck
 
+  tests:
+    name: Testes de API (${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      # Um shard com falha não cancela os outros, e o relatório sai completo.
+      fail-fast: false
+      matrix:
+        # A suíte é rápida: com mais shards, a preparação custaria mais que os testes.
+        shard: [1, 2]
+    outputs:
+      shard-total: ${{ strategy.job-total }}
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v7
+
+      - name: Configurar o Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
       # Sem `playwright install`: a suíte é só de API e não usa browsers.
       # Os serviços mock sobem pelo `webServer` do Playwright.
       - name: Executar testes
-        id: testes
-        run: npm test
+        id: run-tests
+        run: npm test -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
-      # Publica o relatório também quando há falhas, que é quando ele mais importa.
+      # Guarda o resultado também quando há falhas, que é quando ele mais importa.
       # Não roda se os testes nem chegaram a ser executados.
-      - name: Publicar relatório HTML
-        if: ${{ !cancelled() && steps.testes.outcome != 'skipped' }}
+      - name: Guardar resultado do shard
+        if: ${{ !cancelled() && steps.run-tests.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: blob-report/
+          if-no-files-found: error
+          # Mesmo prazo do relatório: reexecutar só o shard que falhou reaproveita os demais.
+          retention-days: 14
+          overwrite: true
+
+  merge-reports:
+    name: Relatório HTML
+    needs: tests
+    # Roda mesmo com shards em falha.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      pages-artifact: github-pages-${{ github.run_attempt }}
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v7
+
+      - name: Configurar o Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Baixar resultados dos shards
+        uses: actions/download-artifact@v8
+        with:
+          pattern: blob-report-*
+          path: all-blob-reports
+          merge-multiple: true
+
+      - name: Unir resultados em um relatório HTML
+        run: npx playwright merge-reports --reporter=html all-blob-reports
+
+      - name: Guardar relatório HTML
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: playwright-report/
           if-no-files-found: error
           retention-days: 14
+          overwrite: true
+
+      # Um shard que cai antes de enviar o resultado some do relatório sem aviso.
+      # Falhar aqui mantém no Pages o último relatório completo; o parcial já foi guardado acima.
+      - name: Conferir se todos os shards enviaram resultado
+        env:
+          EXPECTED: ${{ needs.tests.outputs.shard-total }}
+        run: |
+          received=$(find all-blob-reports -name '*.zip' | wc -l)
+          if [ "$received" != "$EXPECTED" ]; then
+            echo "::error title=Relatório incompleto::Resultados recebidos: $received de $EXPECTED shards"
+            exit 1
+          fi
+
+      # O nome inclui a tentativa porque o deploy recusa artifacts de nome repetido
+      # na mesma execução, o que aconteceria ao reexecutar os jobs.
+      - name: Preparar relatório para o GitHub Pages
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: playwright-report/
+
+  deploy:
+    name: Publicar no GitHub Pages
+    needs: merge-reports
+    # `!cancelled()` é necessário para publicar também o relatório de testes com falha:
+    # sem ele, a falha de um shard pularia este job.
+    if: >-
+      ${{ !cancelled() && needs.merge-reports.result == 'success' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Falha cedo e com mensagem clara se o Pages não estiver habilitado no repositório.
+      - name: Verificar configuração do Pages
+        uses: actions/configure-pages@v6
+
+      - name: Publicar relatório
+        id: deployment
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.merge-reports.outputs.pages-artifact }}
